@@ -93,29 +93,54 @@ def _load_ml() -> Dict[str, Any]:
     return _ML
 
 
-def _heating_ratio_ml(cs: str, frac_replaced: float) -> Optional[float]:
-    """Use the prediction model to estimate how the heating increment changes
-    when a fraction of solid-fuel systems is replaced. Returns new/base ratio."""
+def _base_predictions() -> Dict[str, float]:
+    """Baseline RF prediction per district. Inputs never change, so compute once."""
     ml = _load_ml()
-    if not ml.get("ok") or cs not in ml["defaults"]:
-        return None
-    import numpy as np
-    model, order = ml["model"], ml["order"]
-    base = ml["defaults"][cs]["features"]
-    new = dict(base)
-    if "pct_solid" in new:
-        new["pct_solid"] = base["pct_solid"] * (1 - frac_replaced)
-    if "kurisca_na_km2" in new:
-        new["kurisca_na_km2"] = base["kurisca_na_km2"] * (1 - frac_replaced)
+    if "base_pred" not in ml:
+        import numpy as np
+        names = list(ml["defaults"])
+        xb = np.array([[ml["defaults"][cs]["features"][f] for f in ml["order"]]
+                       for cs in names], float)
+        ml["base_pred"] = dict(zip(names, map(float, ml["model"].predict(xb))))
+    return ml["base_pred"]
+
+
+def _heating_ratios_ml(fracs: Dict[str, float]) -> Dict[str, Optional[float]]:
+    """Use the prediction model to estimate how each district's heating
+    increment changes when a fraction of its solid-fuel systems is replaced.
+    Returns {cs: new/base ratio, or None if the model can't be used}.
+
+    All districts go through the forest in ONE predict() call: per-call
+    overhead of a 300-tree forest dominates, so batching is ~35x faster than
+    predicting district by district."""
+    ml = _load_ml()
+    out: Dict[str, Optional[float]] = {cs: None for cs in fracs}
+    if not ml.get("ok"):
+        return out
     try:
-        xb = np.array([[base[f] for f in order]], float)
-        xn = np.array([[new[f] for f in order]], float)
-        pb, pn = float(model.predict(xb)[0]), float(model.predict(xn)[0])
-        if pb <= 0:
-            return None
-        return max(0.0, min(1.0, pn / pb))
+        import numpy as np
+        base_pred = _base_predictions()
+        order = ml["order"]
+        rows, names = [], []
+        for cs, frac in fracs.items():
+            if cs not in ml["defaults"] or base_pred[cs] <= 0:
+                continue
+            if frac <= 0:
+                out[cs] = 1.0          # unchanged inputs -> unchanged prediction
+                continue
+            new = dict(ml["defaults"][cs]["features"])
+            for f in ("pct_solid", "kurisca_na_km2"):
+                if f in new:
+                    new[f] = new[f] * (1 - frac)
+            rows.append([new[f] for f in order])
+            names.append(cs)
+        if rows:
+            preds = ml["model"].predict(np.array(rows, float))
+            for cs, pn in zip(names, preds):
+                out[cs] = max(0.0, min(1.0, float(pn) / base_pred[cs]))
     except Exception:
-        return None
+        return {cs: None for cs in fracs}
+    return out
 
 
 # --------------------------------------------------------------------------- #
@@ -124,7 +149,8 @@ def _heating_ratio_ml(cs: str, frac_replaced: float) -> Optional[float]:
 def _simulate_district(d: Dict[str, Any], wood_replaced: float,
                        ebus_pct: float,
                        retrofit_pct: float = 0.0, diesel_pm25_fraction: float = 0.0,
-                       diesel_pm10_fraction: float = 0.0) -> Dict[str, Any]:
+                       diesel_pm10_fraction: float = 0.0,
+                       ml_ratio: Optional[float] = None) -> Dict[str, Any]:
     base_pm25 = d["pm25_winter"]
     local = base_pm25 * (1 - BACKGROUND_FRAC)
     background = base_pm25 * BACKGROUND_FRAC
@@ -136,8 +162,8 @@ def _simulate_district(d: Dict[str, Any], wood_replaced: float,
     # Analytic response is the physically-grounded floor: removing solid-fuel
     # systems removes ~SOLID_EFFECTIVENESS of the heating PM proportionally. The
     # prediction model (RandomForest) can only sharpen the cut, never block it.
+    # ml_ratio is precomputed for all districts in one batch by simulate().
     analytic_ratio = 1 - frac * SOLID_EFFECTIVENESS
-    ml_ratio = _heating_ratio_ml(d["cs_ime"], frac)
     heat_ratio = analytic_ratio if ml_ratio is None else min(analytic_ratio, ml_ratio)
     heat_ratio = max(0.0, min(1.0, heat_ratio))
 
@@ -218,11 +244,18 @@ def simulate(params: Dict[str, float], focus: Optional[str] = None) -> Dict[str,
 
     # Distribute wood swaps proportionally to where solid-fuel systems are.
     wood = min(wood, TOTAL_WOOD)
-    per_district = []
-    for cs, d in DISTRICTS.items():
-        share = d["wood_systems"] / TOTAL_WOOD if TOTAL_WOOD else 0
-        per_district.append(_simulate_district(d, wood * share, ebus, retrofit,
-                                               diesel_pm25_fraction, diesel_pm10_fraction))
+    wood_by_cs = {cs: wood * (d["wood_systems"] / TOTAL_WOOD if TOTAL_WOOD else 0)
+                  for cs, d in DISTRICTS.items()}
+    fracs = {cs: 0.0 if d["wood_systems"] <= 0
+             else min(1.0, wood_by_cs[cs] / d["wood_systems"])
+             for cs, d in DISTRICTS.items()}
+    ml_ratios = _heating_ratios_ml(fracs)
+    per_district = [
+        _simulate_district(d, wood_by_cs[cs], ebus, retrofit,
+                           diesel_pm25_fraction, diesel_pm10_fraction,
+                           ml_ratio=ml_ratios[cs])
+        for cs, d in DISTRICTS.items()
+    ]
 
     # Population-weighted municipality aggregate.
     wsum = sum(DISTRICTS[r["cs_ime"]]["dwellings"] for r in per_district) or 1
