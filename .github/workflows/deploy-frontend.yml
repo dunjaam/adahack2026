@@ -33,7 +33,7 @@ jobs:
         env:
           BASE_PATH: /${{ github.event.repository.name }}/
           # Set in repo Settings -> Secrets and variables -> Actions -> Variables
-          VITE_API_URL: ${{ vars.VITE_API_URL }}
+          VITE_API_URL: ${{ vars.VITE_API_URL || 'https://zrakvizija-api.onrender.com' }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: frontend/dist

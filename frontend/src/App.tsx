@@ -20,6 +20,7 @@ function Disclaimer() {
 export default function App() {
   const init = useStore((s) => s.init);
   const loading = useStore((s) => s.loading);
+  const loadError = useStore((s) => s.loadError);
 
   useEffect(() => {
     init();
@@ -29,7 +30,21 @@ export default function App() {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-paper">
         <img src={`${import.meta.env.BASE_URL}zrakvizija-logo.svg`} alt="ZrakVizija" className="w-44" />
-        <div className="text-sm text-on-surface-variant">Nalagam podatke …</div>
+        {loadError ? (
+          <>
+            <div className="text-sm text-on-surface-variant">
+              Strežnika ni bilo mogoče doseči. Ob prvem obisku se lahko prebuja do 1 minute.
+            </div>
+            <button
+              onClick={() => init()}
+              className="rounded-full bg-primary px-5 py-2 text-sm font-medium text-on-primary"
+            >
+              Poskusi znova
+            </button>
+          </>
+        ) : (
+          <div className="text-sm text-on-surface-variant">Nalagam podatke …</div>
+        )}
       </div>
     );
   }
