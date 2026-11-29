@@ -28,7 +28,7 @@ export default function App() {
   if (loading) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-4 bg-paper">
-        <img src="/zrakvizija-logo.svg" alt="ZrakVizija" className="w-44" />
+        <img src={`${import.meta.env.BASE_URL}zrakvizija-logo.svg`} alt="ZrakVizija" className="w-44" />
         <div className="text-sm text-on-surface-variant">Nalagam podatke …</div>
       </div>
     );

@@ -6,7 +6,9 @@ import type {
   SimResult,
 } from "./types";
 
-const BASE = ""; // vite proxy forwards /api -> backend
+// Local dev: empty -> Vite proxy forwards /api to localhost:8000.
+// Production: set VITE_API_URL at build time (e.g. https://zrakvizija-api.onrender.com).
+const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
 
 async function getJSON<T>(url: string): Promise<T> {
   const r = await fetch(BASE + url);
