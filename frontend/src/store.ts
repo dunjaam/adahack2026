@@ -30,6 +30,7 @@ interface AppState {
   calculatedParams: SimParams | null;
   history: HistoryResult | null;
   loading: boolean;
+  loadError: string | null;
   simulating: boolean;
 
   // map controls
@@ -67,6 +68,7 @@ export const useStore = create<AppState>((set, get) => ({
   calculatedParams: null,
   history: null,
   loading: true,
+  loadError: null,
   simulating: false,
   layer: "pollution",
   pollutant: "pm25",
@@ -74,12 +76,18 @@ export const useStore = create<AppState>((set, get) => ({
   scenarios: loadScenarios(),
 
   init: async () => {
-    set({ loading: true });
-    const [{ municipalities }, geojson, sens] = await Promise.all([
-      api.municipalities(),
-      api.geojson(),
-      api.sensitive().catch(() => ({ locations: [] })),
-    ]);
+    set({ loading: true, loadError: null });
+    let municipalities, geojson, sens;
+    try {
+      [{ municipalities }, geojson, sens] = await Promise.all([
+        api.municipalities(),
+        api.geojson(),
+        api.sensitive().catch(() => ({ locations: [] })),
+      ]);
+    } catch (e) {
+      set({ loadError: e instanceof Error ? e.message : String(e) });
+      return;
+    }
     set({
       municipality: municipalities[0],
       geojson,
