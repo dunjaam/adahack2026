@@ -240,3 +240,23 @@ input[type="number"]::-webkit-outer-spin-button {
 .leaflet-control-attribution a {
   color: theme("colors.on-surface.variant") !important;
 }
+
+/* ---------- phones ------------------------------------------------------- */
+@media (max-width: 767px) {
+  /* iOS zooms the page when focusing inputs under 16px; keep it app-like */
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  /* no grey flash / double-tap zoom on taps */
+  button,
+  a,
+  [role="option"] {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  body {
+    overscroll-behavior-y: none;
+  }
+}

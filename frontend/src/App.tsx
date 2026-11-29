@@ -1,9 +1,23 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
 import { useStore } from "./store";
 import { Topbar } from "./components/Topbar";
 import { Dashboard } from "./components/Dashboard";
 import { DataNote } from "./components/Kpis";
+import { MobileApp } from "./components/MobileApp";
+
+const MOBILE_QUERY = "(max-width: 767px)";
+
+function useIsMobile() {
+  const [mobile, setMobile] = useState(() => window.matchMedia(MOBILE_QUERY).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const on = () => setMobile(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return mobile;
+}
 
 function Disclaimer() {
   return (
@@ -21,6 +35,7 @@ export default function App() {
   const init = useStore((s) => s.init);
   const loading = useStore((s) => s.loading);
   const loadError = useStore((s) => s.loadError);
+  const isMobile = useIsMobile();
 
   useEffect(() => {
     init();
@@ -28,7 +43,7 @@ export default function App() {
 
   if (loading) {
     return (
-      <div className="flex h-screen flex-col items-center justify-center gap-4 bg-paper">
+      <div className="flex h-[100dvh] flex-col items-center justify-center gap-4 bg-paper px-6 text-center">
         <img src={`${import.meta.env.BASE_URL}zrakvizija-logo.svg`} alt="ZrakVizija" className="w-44" />
         {loadError ? (
           <>
@@ -48,6 +63,8 @@ export default function App() {
       </div>
     );
   }
+
+  if (isMobile) return <MobileApp />;
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-paper">

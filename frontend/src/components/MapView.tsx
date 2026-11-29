@@ -242,7 +242,7 @@ function MapLegend({ mode, layer, pollutant }: { mode: MapMode; layer: string; p
     );
   }
   return (
-    <div className="absolute bottom-4 left-3 z-[500] w-60 rounded-lg bg-surface/95 px-3.5 py-3 shadow-e1 backdrop-blur-sm">
+    <div className="absolute bottom-3 left-3 z-[500] w-52 rounded-lg sm:bottom-4 sm:w-60 bg-surface/95 px-3.5 py-3 shadow-e1 backdrop-blur-sm">
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <span className="text-sm font-medium text-on-surface">{title}</span>
         {layer === "pollution" && mode !== "diff" && <span className="text-xs text-on-surface-variant">µg/m³</span>}

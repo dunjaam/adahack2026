@@ -24,8 +24,8 @@ export function BudgetCard() {
     "state flex h-7 w-7 items-center justify-center rounded-full text-on-surface-variant transition-colors hover:text-on-surface";
 
   return (
-    <div className="flex h-full w-full flex-col justify-center gap-2 pl-5 pr-12">
-      <div className="flex items-center gap-3">
+    <div className="flex h-full w-full flex-col justify-center gap-2 py-4 pl-5 pr-5 sm:py-0 sm:pr-12">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
         <span className="shrink-0 text-sm font-medium text-on-surface-variant">Proračun</span>
         <label className="flex min-w-0 items-baseline gap-1 rounded-md px-1 transition-colors focus-within:bg-surface-container-low">
           <span className="text-sm text-on-surface-variant">€</span>
@@ -38,10 +38,10 @@ export function BudgetCard() {
             className="num w-[10ch] min-w-0 bg-transparent text-sm font-medium text-on-surface outline-none"
           />
         </label>
-        <span className={`num min-w-0 flex-1 truncate text-xs ${over ? "font-medium text-error" : "text-on-surface-variant"}`}>
+        <span className={`num order-last min-w-0 basis-full truncate text-xs sm:order-none sm:basis-auto sm:flex-1 ${over ? "font-medium text-error" : "text-on-surface-variant"}`}>
           {over ? `Presežek ${eur(spent - budget)}` : spent > 0 ? `${num(used, 0)} % porabljeno` : "Ni še porabe"}
         </span>
-        <div className="flex shrink-0 items-center">
+        <div className="ml-auto flex shrink-0 items-center sm:ml-0">
           <button onClick={() => setYears(years - 0.5)} className={step} aria-label="Skrajšaj obdobje za pol leta">
             <Minus className="h-3.5 w-3.5" />
           </button>

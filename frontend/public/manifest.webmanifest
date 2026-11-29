@@ -1,0 +1,13 @@
+{
+  "name": "ZrakVizija — Okoljski digitalni dvojček Ljubljane",
+  "short_name": "ZrakVizija",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#ECEEF2",
+  "theme_color": "#ECEEF2",
+  "lang": "sl",
+  "icons": [
+    { "src": "zrakvizija-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
