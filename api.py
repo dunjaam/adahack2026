@@ -20,6 +20,7 @@ Endpoints:
 from __future__ import annotations
 
 import json
+import os
 import unicodedata
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -36,8 +37,15 @@ MODEL_DIR = BASE / "output" / "model"
 app = FastAPI(title="AirShift API", version="2.0.0",
               description="Okoljski digitalni dvojček za simulacijo ukrepov "
                           "za kakovost zraka (MO Ljubljana).")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True,
-                   allow_methods=["*"], allow_headers=["*"])
+# Comma-separated list of allowed frontend origins; override on the host with
+# the ALLOWED_ORIGINS env var (e.g. when the site moves to a custom domain).
+ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
+    "ALLOWED_ORIGINS",
+    "https://dunjaam.github.io,http://localhost:5173,http://localhost:4173",
+).split(",") if o.strip()]
+
+app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS,
+                   allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
 
 
 # --------------------------------------------------------------------------- #

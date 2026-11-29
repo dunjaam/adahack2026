@@ -71,7 +71,7 @@ export function Topbar() {
 
         <div className="ml-auto flex items-center gap-1">
           <a
-            href="/docs"
+            href="#/docs"
             target="_blank"
             rel="noopener noreferrer"
             title="Navodila"

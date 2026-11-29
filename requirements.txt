@@ -1,0 +1,10 @@
+# Runtime dependencies for the FastAPI backend (api.py + backend/).
+# scikit-learn/numpy/joblib are pinned to the versions model.joblib was saved
+# with, so the RandomForest unpickles cleanly on the server.
+# Training (model_faktorji_onesnazenosti_cs.py) also needs pandas, geopandas,
+# shap and matplotlib: see data/requirements.txt.
+fastapi==0.165.0
+uvicorn[standard]
+scikit-learn==1.9.1
+numpy==2.5.5
+joblib==1.6.0

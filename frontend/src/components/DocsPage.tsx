@@ -37,13 +37,13 @@ export function DocsPage() {
       {/* header */}
       <header className="sticky top-0 z-20 bg-paper/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-5">
-          <img src="/zrakvizija-mark.svg" alt="" className="h-8 w-auto" />
+          <img src={`${import.meta.env.BASE_URL}zrakvizija-mark.svg`} alt="" className="h-8 w-auto" />
           <div className="leading-tight">
             <div className="text-lg font-semibold text-on-surface">ZrakVizija · dokumentacija</div>
             <div className="text-xs text-on-surface-variant">Kako uporabljati nadzorno ploščo</div>
           </div>
           <a
-            href="/"
+            href="#/"
             className="state ml-auto flex h-10 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-medium text-on-primary transition-shadow hover:shadow-e1"
           >
             <ArrowLeft className="h-4 w-4" /> Nazaj na ploščo
@@ -282,7 +282,7 @@ export function DocsPage() {
 
           <div className="pt-4">
             <a
-              href="/"
+              href="#/"
               className="state inline-flex h-10 items-center gap-2 rounded-full bg-primary pl-4 pr-5 text-sm font-medium text-on-primary transition-shadow hover:shadow-e1"
             >
               <ArrowLeft className="h-4 w-4" /> Nazaj na nadzorno ploščo
