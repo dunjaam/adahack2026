@@ -1,4 +1,4 @@
-import { Minus, Plus } from "lucide-react";
+import { Loader2, Minus, Plus } from "lucide-react";
 import { useStore } from "../store";
 import { eur, int, num } from "../lib";
 
@@ -17,6 +17,11 @@ export function BudgetCard() {
   const years = useStore((s) => s.years);
   const setYears = useStore((s) => s.setYears);
   const spent = useStore((s) => s.result?.cost.total_cost ?? 0);
+  const loading = useStore((s) => s.loading);
+  const simulating = useStore((s) => s.simulating);
+  const paramsRef = useStore((s) => s.params);
+  const calculatedParams = useStore((s) => s.calculatedParams);
+  const pending = loading || simulating || (calculatedParams !== null && calculatedParams !== paramsRef);
   const used = budget > 0 ? Math.min(100, (spent / budget) * 100) : spent > 0 ? 100 : 0;
   const over = spent > budget;
 
@@ -38,8 +43,19 @@ export function BudgetCard() {
             className="num w-[10ch] min-w-0 bg-transparent text-sm font-medium text-on-surface outline-none"
           />
         </label>
-        <span className={`num min-w-0 flex-1 truncate text-xs ${over ? "font-medium text-error" : "text-on-surface-variant"}`}>
-          {over ? `Presežek ${eur(spent - budget)}` : spent > 0 ? `${num(used, 0)} % porabljeno` : "Ni še porabe"}
+        <span className={`num inline-flex min-w-0 flex-1 items-center gap-1 truncate text-xs ${over ? "font-medium text-error" : "text-on-surface-variant"}`}>
+          {pending ? (
+            <>
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              <span>{loading ? "Nalagam …" : "Posodabljam …"}</span>
+            </>
+          ) : over ? (
+            `Presežek ${eur(spent - budget)}`
+          ) : spent > 0 ? (
+            `${num(used, 0)} % porabljeno`
+          ) : (
+            "Ni še porabe"
+          )}
         </span>
         <div className="flex shrink-0 items-center">
           <button onClick={() => setYears(years - 0.5)} className={step} aria-label="Skrajšaj obdobje za pol leta">
