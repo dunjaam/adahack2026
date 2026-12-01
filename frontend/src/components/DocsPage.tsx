@@ -58,12 +58,17 @@ export function DocsPage() {
           <ul className="space-y-0.5">
             {SECTIONS.map((s) => (
               <li key={s.id}>
-                <a
-                  href={`#${s.id}`}
-                  className="state block rounded-full px-4 py-2 text-sm text-on-surface-variant transition-colors hover:text-on-surface"
+                <button
+                  type="button"
+                  onClick={() => {
+                    // HashRouter owns the URL hash, so don't use href="#id" — it would
+                    // route to /id and render a blank page. Just scroll the section.
+                    document.getElementById(s.id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className="state block w-full rounded-full px-4 py-2 text-left text-sm text-on-surface-variant transition-colors hover:text-on-surface"
                 >
                   {s.label}
-                </a>
+                </button>
               </li>
             ))}
           </ul>
