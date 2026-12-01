@@ -3,6 +3,8 @@ import { api } from "./api";
 import type {
   HistoryResult,
   Municipality,
+  Sensor,
+  SensorRecommendation,
   SimParams,
   SimResult,
   Scenario,
@@ -23,6 +25,8 @@ interface AppState {
   municipality: Municipality | null;
   geojson: any | null;
   sensitive: { name: string; type: string; lat: number; lon: number }[];
+  sensors: Sensor[];
+  sensorRecommendations: SensorRecommendation[];
   selectedDistrict: string | null;
   params: SimParams;
   years: number;
@@ -61,6 +65,8 @@ export const useStore = create<AppState>((set, get) => ({
   municipality: null,
   geojson: null,
   sensitive: [],
+  sensors: [],
+  sensorRecommendations: [],
   selectedDistrict: null,
   params: { ...DEFAULT_PARAMS },
   years: 3,
@@ -77,12 +83,13 @@ export const useStore = create<AppState>((set, get) => ({
 
   init: async () => {
     set({ loading: true, loadError: null });
-    let municipalities, geojson, sens;
+    let municipalities, geojson, sens, sensorPayload;
     try {
-      [{ municipalities }, geojson, sens] = await Promise.all([
+      [{ municipalities }, geojson, sens, sensorPayload] = await Promise.all([
         api.municipalities(),
         api.geojson(),
         api.sensitive().catch(() => ({ locations: [] })),
+        api.sensors().catch(() => ({ sensors: [], recommendations: [], source: "" })),
       ]);
     } catch (e) {
       set({ loadError: e instanceof Error ? e.message : String(e) });
@@ -92,6 +99,8 @@ export const useStore = create<AppState>((set, get) => ({
       municipality: municipalities[0],
       geojson,
       sensitive: sens.locations ?? [],
+      sensors: sensorPayload.sensors ?? [],
+      sensorRecommendations: sensorPayload.recommendations ?? [],
       loading: false,
     });
     await get().runSim();

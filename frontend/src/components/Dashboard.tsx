@@ -11,6 +11,8 @@ import { Card, IconButton, Segmented, TitleSwitch } from "../lib";
 import { useStore } from "../store";
 import { MapView } from "./MapView";
 import { AirQualityPlot } from "./AirQualityPlot";
+import { SensorCoverage } from "./SensorCoverage";
+import { PollutionSources } from "./PollutionSources";
 import { Sliders } from "./Sliders";
 import { AirVisual } from "./AirVisual";
 import { BudgetCard } from "./BudgetCard";
@@ -18,7 +20,7 @@ import { BudgetCard } from "./BudgetCard";
 const ResponsiveGrid = WidthProvider(Responsive);
 
 type MapMode = "before" | "after" | "diff";
-type MapTab = "map" | "plot";
+type MapTab = "map" | "plot" | "sensors" | "sources";
 
 interface WidgetDef {
   id: string;
@@ -91,20 +93,24 @@ export function Dashboard() {
             options={[
               { v: "map", l: "Zemljevid onesnaženosti" },
               { v: "plot", l: "Napoved skozi čas" },
+              { v: "sensors", l: "Pokritost senzorjev" },
+              { v: "sources", l: "Viri onesnaženja" },
             ]}
           />
         ),
         right: (
           <div className="flex items-center gap-2">
-            <Segmented
-              ariaLabel="Onesnaževalo"
-              value={pollutant}
-              onChange={(v) => setPollutant(v as any)}
-              options={[
-                { v: "pm25", l: "PM2.5" },
-                { v: "pm10", l: "PM10" },
-              ]}
-            />
+            {mapTab !== "sensors" && mapTab !== "sources" && (
+              <Segmented
+                ariaLabel="Onesnaževalo"
+                value={pollutant}
+                onChange={(v) => setPollutant(v as any)}
+                options={[
+                  { v: "pm25", l: "PM2.5" },
+                  { v: "pm10", l: "PM10" },
+                ]}
+              />
+            )}
             {mapTab === "map" && (
               <Segmented
                 ariaLabel="Prikaz"
@@ -120,6 +126,8 @@ export function Dashboard() {
           </div>
         ),
         get bodyNode() {
+          if (mapTab === "sensors") return <SensorCoverage />;
+          if (mapTab === "sources") return <PollutionSources />;
           return mapTab === "map" ? <MapView mode={mapMode} /> : <AirQualityPlot />;
         },
       } as any,

@@ -438,16 +438,26 @@ plt.close(fig)
 # --- Chart 4: choropleth map — heating share ---
 try:
     gdf = gpd.read_file(DATA / "04_prostor/mol_cetrtne_skupnosti.geojson")
-    gdf["cs_ime"] = gdf["ime"].str.strip().str.title() if "ime" in gdf.columns else gdf.iloc[:, 1].str.strip().str.title()
+    _raw = gdf["ime"] if "ime" in gdf.columns else gdf.iloc[:, 1]
+    gdf["cs_ime"] = (
+        _raw.astype(str)
+        .str.replace("ČETRTNA SKUPNOST ", "", regex=False)
+        .str.strip()
+        .str.title()
+    )
     gdf = gdf.merge(cs[["cs_ime", "heating_share", "traffic_share"]], on="cs_ime", how="left")
 
     fig, ax = plt.subplots(1, 1, figsize=(10, 8))
+    # Normalize colormap to the actual data range so the full gradient is used
+    # across the 17 districts (data spans ~0.02–0.4, not 0–1).
+    hs_max = float(gdf["heating_share"].max())
+    vmax = max(0.1, round(hs_max + 0.05, 1))
     gdf.plot(
         column="heating_share",
         ax=ax,
         legend=True,
         cmap="RdYlGn_r",
-        vmin=0, vmax=1,
+        vmin=0, vmax=vmax,
         edgecolor="white",
         linewidth=0.5,
         legend_kwds={"label": "Delež ogrevanja v PM10 emisijah", "shrink": 0.7},
@@ -467,6 +477,37 @@ try:
     ax.set_axis_off()
     fig.tight_layout()
     fig.savefig(CHARTS / "04_map_heating_share.png", dpi=150)
+    plt.close(fig)
+
+    # --- Chart 4b: choropleth map — traffic share ---
+    fig, ax = plt.subplots(1, 1, figsize=(10, 8))
+    ts_min = float(gdf["traffic_share"].min())
+    vmin_t = min(0.9, round(max(0.0, ts_min - 0.05), 1))
+    gdf.plot(
+        column="traffic_share",
+        ax=ax,
+        legend=True,
+        cmap="RdYlGn_r",
+        vmin=vmin_t, vmax=1.0,
+        edgecolor="white",
+        linewidth=0.5,
+        legend_kwds={"label": "Delež prometa v PM10 emisijah", "shrink": 0.7},
+        missing_kwds={"color": "lightgrey", "label": "Ni podatka"},
+    )
+    for _, row in gdf.iterrows():
+        if pd.notna(row.get("traffic_share")):
+            centroid = row.geometry.centroid
+            ax.annotate(
+                row["cs_ime"].split()[0],
+                xy=(centroid.x, centroid.y),
+                fontsize=5.5,
+                ha="center",
+                color="black",
+            )
+    ax.set_title("Delež prometa v skupnih emisijah PM10 po četrtnih skupnostih MOL", fontsize=11)
+    ax.set_axis_off()
+    fig.tight_layout()
+    fig.savefig(CHARTS / "04b_map_traffic_share.png", dpi=150)
     plt.close(fig)
 
     # Simplified GeoJSON for the frontend map — strip "Četrtna Skupnost " prefix
