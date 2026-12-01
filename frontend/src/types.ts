@@ -125,6 +125,43 @@ export interface HistoryResult {
   series: { month: string; pm25: number; limit: number }[];
 }
 
+export type SensorType = "arso" | "purpleair" | "sensor_community";
+export type SensorStatus = "active" | "stopped" | "unused" | "indoor";
+
+export interface Sensor {
+  id: string;
+  type: SensorType;
+  name: string;
+  lat: number;
+  lon: number;
+  altitude_m: number | null;
+  station_type: string | null;
+  indoor: boolean;
+  pm25_calibrated: boolean;
+  pm10_calibrated: boolean;
+  n_hours_pm25: number | null;
+  n_hours_pm10: number | null;
+  first_day: string | null;
+  last_day: string | null;
+  serves_districts: string[];
+  max_km_served: number;
+  status: SensorStatus;
+}
+
+export interface SensorRecommendation {
+  rank: number;
+  district: string;
+  lat: number;
+  lon: number;
+  reason_sl: string;
+}
+
+export interface SensorPayload {
+  sensors: Sensor[];
+  recommendations: SensorRecommendation[];
+  source: string;
+}
+
 export interface Scenario {
   id: string;
   name: string;

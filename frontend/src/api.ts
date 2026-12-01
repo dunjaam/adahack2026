@@ -2,6 +2,7 @@ import type {
   HistoryResult,
   Municipality,
   OptimizeResult,
+  SensorPayload,
   SimParams,
   SimResult,
 } from "./types";
@@ -9,6 +10,9 @@ import type {
 // Local dev: empty -> Vite proxy forwards /api to localhost:8000.
 // Production: set VITE_API_URL at build time (e.g. https://zrakvizija-api.onrender.com).
 const BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/$/, "");
+
+/** Absolute URL for static assets the backend serves (e.g. /api/charts/foo.png). */
+export const assetUrl = (path: string) => BASE + path;
 
 async function getJSON<T>(url: string): Promise<T> {
   const r = await fetch(BASE + url);
@@ -39,4 +43,5 @@ export const api = {
     postJSON<OptimizeResult>("/api/optimize", { budget_eur, diesel_cars_replaced }),
   history: (cs: string | null) =>
     getJSON<HistoryResult>("/api/history" + (cs ? `?cs=${encodeURIComponent(cs)}` : "")),
+  sensors: () => getJSON<SensorPayload>("/api/sensors"),
 };

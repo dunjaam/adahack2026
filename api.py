@@ -15,6 +15,7 @@ Endpoints:
   POST /api/simulate              — run a scenario (all policy levers)
   POST /api/optimize              — best intervention mix for a budget
   GET  /api/history               — seasonal PM2.5 trend (labelled estimate)
+  GET  /api/sensors               — PM2.5/PM10 sensor coverage + recommended new sites
   GET  /api/features, /api/cs, ...— legacy ML-attribution endpoints
 """
 from __future__ import annotations
@@ -27,8 +28,10 @@ from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from backend import sensors as sensor_coverage
 from backend import simulation as sim
 
 BASE = Path(__file__).parent
@@ -46,6 +49,10 @@ ALLOWED_ORIGINS = [o.strip() for o in os.environ.get(
 
 app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS,
                    allow_credentials=False, allow_methods=["*"], allow_headers=["*"])
+
+CHARTS_DIR = BASE / "output" / "charts"
+if CHARTS_DIR.exists():
+    app.mount("/api/charts", StaticFiles(directory=str(CHARTS_DIR)), name="charts")
 
 
 # --------------------------------------------------------------------------- #
@@ -169,6 +176,12 @@ def sensitivity():
 @app.get("/api/history")
 def history(cs: Optional[str] = None):
     return sim.history(_resolve(cs) if cs else None)
+
+
+@app.get("/api/sensors")
+def sensors():
+    """Current PM2.5/PM10 sensor network + calibration status + recommended new sites."""
+    return sensor_coverage.PAYLOAD
 
 
 @app.get("/api/sensitive-locations")
