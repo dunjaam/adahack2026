@@ -21,42 +21,27 @@ export function AirVisual() {
   const params = useStore((s) => s.params);
   const calculatedParams = useStore((s) => s.calculatedParams);
 
-  // Initial-load skeleton — don't flash "0 µg/m³ · ±0.00 %" while fetching.
-  if (loading || !result) {
-    return (
-      <div className="flex h-full w-full flex-col justify-center gap-3 px-5 pb-4 pt-4">
-        <div className="min-w-0">
-          <div className="truncate text-title font-medium text-on-surface">Kakovost zraka</div>
-          <div className="truncate text-xs text-on-surface-variant">Nalagam podatke …</div>
-        </div>
-        <div className="flex items-center gap-3">
-          <Loader2 className="h-6 w-6 animate-spin text-on-surface-variant" />
-          <div className="h-10 flex-1 animate-pulse rounded-lg bg-surface-container-high" />
-        </div>
-        <div className="h-5 w-32 animate-pulse rounded bg-surface-container-high" />
-      </div>
-    );
-  }
-
-  // Values arrived but the user has since moved a slider — show the previous
-  // numbers (don't flicker to 0) and overlay an "updating" badge.
-  const stale = simulating || calculatedParams !== params;
-
-  let before = result.municipality_pm25_before ?? 0;
-  let after = result.municipality_pm25_after ?? 0;
-  if (selected) {
-    const d = result.districts.find((x) => x.cs_ime === selected);
-    if (d) {
-      before = pollutant === "pm25" ? d.pm25_before : d.pm10_before;
-      after = pollutant === "pm25" ? d.pm25_after : d.pm10_after;
+  // Derive display values even when result is still null — hooks below depend
+  // on consistent call order, so we must NOT early-return before them.
+  let before = 0;
+  let after = 0;
+  if (result) {
+    before = result.municipality_pm25_before ?? 0;
+    after = result.municipality_pm25_after ?? 0;
+    if (selected) {
+      const d = result.districts.find((x) => x.cs_ime === selected);
+      if (d) {
+        before = pollutant === "pm25" ? d.pm25_before : d.pm10_before;
+        after = pollutant === "pm25" ? d.pm25_after : d.pm10_after;
+      }
+    } else if (pollutant === "pm10") {
+      before = result.municipality_pm10_before;
+      after = result.municipality_pm10_after;
     }
-  } else if (pollutant === "pm10") {
-    before = result.municipality_pm10_before;
-    after = result.municipality_pm10_after;
   }
   const delta = after - before;
   const pctRaw = before ? (delta / before) * 100 : 0;
-  const digits = (result.params.diesel_cars_replaced ?? 0) > 0 ? 3 : 2;
+  const digits = (result?.params.diesel_cars_replaced ?? 0) > 0 ? 3 : 2;
   const changed = Math.abs(delta) >= 0.5 * 10 ** -digits;
   const improved = delta < 0;
   const pctDigits = Math.abs(pctRaw) < 1 ? 2 : 1;
@@ -103,9 +88,14 @@ export function AirVisual() {
     ? "bg-positive-container text-positive-on"
     : "bg-error-container text-error-on";
 
+  // Loader state (hooks must run first — branching below is JSX-only).
+  // "stale" includes initial load (no result yet), in-flight sim, and the
+  // debounce window between a slider change and runSim actually firing.
+  const stale = loading || !result || simulating || calculatedParams !== params;
+
   return (
     <div
-      className={`relative flex h-full w-full flex-col justify-between px-5 pb-4 pt-4 transition-opacity duration-200 ${stale ? "opacity-70" : ""}`}
+      className="relative flex h-full w-full flex-col justify-between px-5 pb-4 pt-4"
       style={{ containerType: "size" }}
     >
       {/* context */}
@@ -151,7 +141,7 @@ export function AirVisual() {
           style={{ fontSize: "clamp(0.85rem, min(7.5cqh, 4cqw), 1.15rem)" }}
         >
           {stale ? (
-            <span>Posodabljam …</span>
+            <span>{loading || !result ? "Nalagam …" : "Posodabljam …"}</span>
           ) : changed ? (
             <>
               <span>Izhodišče</span>
@@ -187,7 +177,9 @@ export function AirVisual() {
         )}
         <span className="truncate text-[0.85em] text-on-surface-variant">
           {stale
-            ? "Računam nov scenarij …"
+            ? loading || !result
+              ? "Nalagam podatke …"
+              : "Računam nov scenarij …"
             : !changed
             ? "Premaknite drsnik, da simulirate ukrepe"
             : improved
