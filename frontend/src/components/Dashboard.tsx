@@ -75,7 +75,7 @@ export function Dashboard() {
         id: "airquality",
         title: "Kakovost zraka",
         icon: <Wind className="h-3.5 w-3.5 text-brand-600" />,
-        layout: { x: 8, y: 0, w: 4, h: short ? 6 : 7, minH: 4, minW: 3 },
+        layout: { x: 8, y: 0, w: 4, h: short ? 6 : 7, minH: short ? 6 : 7, minW: 4 },
         bare: true,
         body: <AirVisual />,
       },
